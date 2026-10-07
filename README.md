@@ -157,6 +157,10 @@ Open `.env` and fill in your credentials:
 # Sarvam AI Credentials (Required for voice processing)
 SARVAM_API_KEY=your_actual_sarvam_api_key
 
+# DeepSeek Credentials (Required for reasoning & conversation brain)
+DEEPSEEK_API_KEY=your_deepseek_api_key
+DEEPSEEK_BASE_URL=https://api.deepseek.com
+
 # Exotel Telephony Credentials (Required for real outbound phone calls)
 EXOTEL_ACCOUNT_SID=your_exotel_account_sid
 EXOTEL_API_KEY=your_exotel_api_key
@@ -230,12 +234,10 @@ This gives you a public URL like:
 
 ### 2. Update the Stream URL
 
-In [app/api/calls.py](file:///home/accelaronix-priyanshu/ai-voice-agent/app/api/calls.py), update `stream_url` to match your tunnel domain using the WebSocket protocol (`wss://`):
+In `.env`, set `EXOTEL_STREAM_URL` to match your tunnel domain using the WebSocket protocol (`wss://`):
 
-```python
-stream_url = (
-    "wss://your-tunnel-subdomain.trycloudflare.com/voice/media?sample-rate=16000"
-)
+```env
+EXOTEL_STREAM_URL=wss://your-tunnel-subdomain.trycloudflare.com/voice/media?sample-rate=16000
 ```
 
 ### 3. Initiate an Outbound Call

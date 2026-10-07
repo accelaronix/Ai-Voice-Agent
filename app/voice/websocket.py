@@ -19,6 +19,7 @@ from fastapi import (
 from app.voice.stt import transcribe_audio
 from app.voice.tts import generate_speech
 from app.agent.engine import VoiceAgent
+from app.telephony.exotel import hangup_call
 
 
 router = APIRouter()
@@ -279,9 +280,34 @@ async def send_ai_audio(
                 "<i2"
             )
 
-        pcm_audio = (
-            audio_array.tobytes()
-        )
+        pcm_audio = audio_array.tobytes()
+
+        # Diagnostics requested
+        chunk_size = 3200
+        total_packets = (len(pcm_audio) + chunk_size - 1) // chunk_size
+        audio_min = int(np.min(audio_array))
+        audio_max = int(np.max(audio_array))
+        rms = float(np.sqrt(np.mean(audio_array.astype(float) ** 2)))
+        is_all_zero = bool(np.all(audio_array == 0))
+        is_clipping = bool(audio_min <= -32768 or audio_max >= 32767)
+        audio_duration = len(audio_array) / EXOTEL_SAMPLE_RATE
+
+        print("--- TTS AUDIO DIAGNOSTICS ---")
+        print(f"File path: {file_name}")
+        print(f"WAV source sample rate: {source_rate} Hz")
+        print(f"WAV channels: {channels}")
+        print(f"WAV sample width: {sample_width} bytes")
+        print(f"WAV frame count: {frame_count}")
+        print(f"Raw WAV audio byte length: {len(raw_audio)}")
+        print(f"Resampled PCM byte length: {len(pcm_audio)}")
+        print(f"Audio duration: {audio_duration:.2f}s")
+        print(f"Audio min: {audio_min}, max: {audio_max}, RMS: {rms:.1f}")
+        print(f"Is all zeros: {is_all_zero}, Is clipping: {is_clipping}")
+        print(f"Number of packets: {total_packets}")
+        print(f"Stream SID: {stream_sid}")
+        print(f"Initial sequence: {outgoing_state['sequence']}")
+        print(f"Initial chunk: {outgoing_state['chunk']}")
+        print("-----------------------------")
 
         # =================================================
         # SEND AUDIO TO EXOTEL
@@ -643,8 +669,7 @@ async def conversation_worker(
                 )
 
                 print(
-                    "Waiting 2 seconds "
-                    "before disconnect..."
+                    "Waiting 2 seconds before disconnecting call..."
                 )
 
                 print(
@@ -654,16 +679,39 @@ async def conversation_worker(
                 # send_ai_audio() has already received
                 # Exotel's playback mark.
                 #
-                # Therefore the customer should already
-                # have heard the complete final sentence.
+                # Therefore the customer has heard the complete final sentence.
                 await asyncio.sleep(
                     2.0
                 )
 
                 print(
-                    "Closing Exotel WebSocket..."
+                    "Auto-disconnecting call..."
                 )
 
+                # 1. Hang up active call leg via Exotel REST API
+                if call_sid and call_sid != "unknown":
+
+                    try:
+
+                        print(
+                            "Invoking Exotel auto hangup for Call SID:",
+                            call_sid
+                        )
+
+                        await asyncio.to_thread(
+                            hangup_call,
+                            call_sid
+                        )
+
+                    except Exception as e:
+
+                        print(
+                            "Exotel REST hangup error:",
+                            type(e).__name__,
+                            repr(e)
+                        )
+
+                # 2. Close WebSocket connection cleanly
                 try:
 
                     await websocket.close(
@@ -671,8 +719,7 @@ async def conversation_worker(
                     )
 
                     print(
-                        "Call disconnected "
-                        "automatically."
+                        "Exotel WebSocket closed."
                     )
 
                 except Exception as e:
@@ -785,6 +832,10 @@ async def voice_media(
                 print(
                     "EVENT: connected"
                 )
+                print(
+                    "FULL CONNECTED MESSAGE:",
+                    message
+                )
 
             # =================================================
             # START
@@ -794,6 +845,10 @@ async def voice_media(
 
                 print(
                     "EVENT: start"
+                )
+                print(
+                    "FULL START MESSAGE:",
+                    message
                 )
 
                 call_start_time = (
@@ -824,6 +879,13 @@ async def voice_media(
                     )
                 )
 
+                media_format = (
+                    start_data.get(
+                        "media_format",
+                        {}
+                    )
+                )
+
                 print(
                     "Call SID:",
                     call_sid
@@ -832,6 +894,23 @@ async def voice_media(
                 print(
                     "Stream SID:",
                     stream_sid
+                )
+
+                print(
+                    "START MEDIA FORMAT:",
+                    media_format
+                )
+                print(
+                    "  Encoding:",
+                    media_format.get("encoding")
+                )
+                print(
+                    "  Sample rate:",
+                    media_format.get("sample_rate")
+                )
+                print(
+                    "  Channels:",
+                    media_format.get("channels")
                 )
 
                 agent = VoiceAgent(
@@ -1101,8 +1180,17 @@ async def voice_media(
             elif event == "stop":
 
                 print(
-                    "STOP DATA:",
+                    "========================================"
+                )
+                print(
+                    "EVENT: stop"
+                )
+                print(
+                    "FULL STOP DATA:",
                     message
+                )
+                print(
+                    "========================================"
                 )
 
                 # If customer was still speaking when
