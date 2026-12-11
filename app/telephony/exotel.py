@@ -121,6 +121,13 @@ def start_outbound_call(
     }
 
     try:
+        from datetime import datetime
+        with open("call_debug.log", "a", encoding="utf-8") as f:
+            f.write(f"[{datetime.now().strftime('%H:%M:%S')}] [EXOTEL CALL ATTEMPT] phone={phone}, stream_url={stream_url}\n")
+    except Exception:
+        pass
+
+    try:
 
         response = requests.post(
             url,
@@ -128,6 +135,12 @@ def start_outbound_call(
             data=data,
             timeout=30
         )
+        try:
+            from datetime import datetime
+            with open("call_debug.log", "a", encoding="utf-8") as f:
+                f.write(f"[{datetime.now().strftime('%H:%M:%S')}] [EXOTEL CALL RESPONSE] status={response.status_code}, body={response.text[:150]}\n")
+        except Exception:
+            pass
 
     except requests.exceptions.Timeout:
 

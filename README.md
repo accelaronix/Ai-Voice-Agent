@@ -2,7 +2,7 @@
 
 An end-to-end intelligent voice agent designed for automated outbound calls, lead qualification, and conversational interactions in Hindi and Hinglish. 
 
-The system integrates **FastAPI**, **SQLite**, **APScheduler**, **Sarvam AI** (for Indian language STT & TTS), **WebRTC VAD** (Voice Activity Detection), and **Exotel Telephony** for real-time bidirectional audio streaming over WebSockets.
+The system integrates **FastAPI**, **SQLite**, **APScheduler**, **Sarvam AI** (for Indian language STT & TTS), **WebRTC VAD** (Voice Activity Detection), and **Plivo Telephony** for real-time bidirectional audio streaming over WebSockets.
 
 ---
 
@@ -16,7 +16,7 @@ The system integrates **FastAPI**, **SQLite**, **APScheduler**, **Sarvam AI** (f
 - [Configuration (.env)](#-configuration-env)
 - [Running Local Tests (Mic & Speaker)](#-running-local-tests-mic--speaker)
 - [Running the Server](#-running-the-server)
-- [Setting Up Exotel Telephony & Tunnels](#-setting-up-exotel-telephony--tunnels)
+- [Setting Up Plivo Telephony & Tunnels](#-setting-up-plivo-telephony--tunnels)
 - [API Reference](#-api-reference)
 - [Conversation State Machine](#-conversation-state-machine)
 - [Troubleshooting & FAQs](#-troubleshooting--faqs)
@@ -161,11 +161,12 @@ SARVAM_API_KEY=your_actual_sarvam_api_key
 DEEPSEEK_API_KEY=your_deepseek_api_key
 DEEPSEEK_BASE_URL=https://api.deepseek.com
 
-# Exotel Telephony Credentials (Required for real outbound phone calls)
-EXOTEL_ACCOUNT_SID=your_exotel_account_sid
-EXOTEL_API_KEY=your_exotel_api_key
-EXOTEL_API_TOKEN=your_exotel_api_token
-EXOTEL_CALLER_ID=your_exotel_virtual_caller_id
+# Plivo Telephony Credentials (Required for real outbound phone calls)
+PLIVO_AUTH_ID=your_plivo_auth_id
+PLIVO_AUTH_TOKEN=your_plivo_auth_token
+PLIVO_CALLER_ID=+918065580790
+PLIVO_ANSWER_URL=https://your-tunnel.trycloudflare.com/plivo/answer
+PLIVO_STREAM_URL=wss://your-tunnel.trycloudflare.com/voice/media
 ```
 
 ---
